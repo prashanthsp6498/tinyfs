@@ -8,7 +8,7 @@ pub fn build(b: *std.Build) void {
         .name = "tinyfs",
         .linkage = .static,
         .root_module = b.createModule(.{
-            .root_source_file = b.path("lib/root.zig"),
+            .root_source_file = b.path("src/lib/root.zig"),
             .target = target,
             .optimize = optimize,
         }),

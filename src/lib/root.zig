@@ -2,6 +2,7 @@
 const std = @import("std");
 const Io = std.Io;
 pub const Inode = @import("inode.zig");
+pub const SuperBlock = @import("super_block.zig");
 
 /// This is a documentation comment to explain the `printAnotherMessage` function below.
 ///
@@ -14,6 +15,6 @@ pub fn add(a: i32, b: i32) i32 {
     return a + b;
 }
 
-test "basic add functionality" {
-    try std.testing.expect(add(3, 7) == 10);
+test {
+    std.testing.refAllDecls(@This());
 }

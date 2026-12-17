@@ -1,12 +1,43 @@
 const std = @import("std");
 
+fn build_mkfs(b: *std.Build, libtinyfs: *std.Build.Step.Compile, target: std.Build.ResolvedTarget, optimize: std.builtin.Optimize, check_step: *std.Build.Step) void {
+    const mkfs = b.addExecutable(.{
+        .name = "mkfs.tinyfs",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/mkfs.tinyfs.zig"),
+            .target = target,
+            .optimize = optimize,
+            // List of modules available for import in source files part of the
+            // root module.
+            .imports = &.{
+                .{ .name = "tinyfs", .module = libtinyfs.root_module },
+            },
+        }),
+    });
+
+    mkfs.root_module.linkLibrary(libtinyfs);
+    b.installArtifact(mkfs);
+
+    check_step.dependOn(&mkfs.step);
+
+    const run_step = b.step("run-mkfs", "Run the app");
+
+    const run_cmd = b.addRunArtifact(mkfs);
+    run_step.dependOn(&run_cmd.step);
+
+    run_cmd.step.dependOn(b.getInstallStep());
+
+    run_cmd.addPassthruArgs();
+}
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const check_step = b.step("check", "For lsp");
+
     const libtinyfs = b.addLibrary(.{
         .name = "tinyfs",
-        .linkage = .static,
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/lib/root.zig"),
             .target = target,
@@ -15,6 +46,8 @@ pub fn build(b: *std.Build) void {
     });
 
     b.installArtifact(libtinyfs);
+
+    build_mkfs(b, libtinyfs, target, optimize, check_step);
 
     const exe = b.addExecutable(.{
         .name = "tinyfs",
@@ -32,6 +65,8 @@ pub fn build(b: *std.Build) void {
 
     exe.root_module.linkLibrary(libtinyfs);
     b.installArtifact(exe);
+
+    check_step.dependOn(&exe.step);
 
     const run_step = b.step("run", "Run the app");
 
